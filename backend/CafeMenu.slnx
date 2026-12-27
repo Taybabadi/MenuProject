@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CafeMenu.Api/CafeMenu.Api.csproj" />
+  <Project Path="CafeMenu.Tests/CafeMenu.Tests.csproj" />
+</Solution>

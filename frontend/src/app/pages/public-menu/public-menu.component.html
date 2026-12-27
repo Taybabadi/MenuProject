@@ -1,0 +1,445 @@
+<div class="menu-page">
+  <!-- Editorial Hero Header -->
+  <header class="cafe-header">
+    <div class="hero-media">
+      <img
+        [src]="cafe()?.coverImageUrl || '/images/hero-banner.jpg'"
+        [alt]="cafe() ? i18n.pick(cafe()!.cafeName, cafe()!.cafeNameEn) : i18n.t('brandFallback')"
+        loading="eager"
+      />
+      <div class="hero-scrim"></div>
+
+      <div class="hero-top-bar">
+        <span class="heritage-badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          {{ i18n.t('sudaneseTag') }}
+        </span>
+
+        <button type="button" class="lang-switch" (click)="i18n.toggle()" [attr.aria-label]="i18n.t('switchLang')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span>{{ i18n.t('switchLang') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="brand-card-wrap">
+      <div class="brand-card">
+        <div class="logo-emblem">
+          @if (cafe()?.logoUrl) {
+            <img [src]="cafe()!.logoUrl!" [alt]="i18n.pick(cafe()!.cafeName, cafe()!.cafeNameEn)" />
+          } @else {
+            <!-- Bespoke Minimalist Jabana + Rose Monogram -->
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <circle cx="18" cy="22" r="9" stroke="currentColor" stroke-width="1.8" />
+              <path d="M15 13.5V8.5C15 7.4 16.3 6.5 18 6.5C19.7 6.5 21 7.4 21 8.5V13.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M25.5 17.5C28 17.5 29.5 19 29.5 21.5C29.5 24 28 25.5 25.5 25.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M10.5 18.5L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="18" cy="22" r="2.6" fill="#983244"/>
+            </svg>
+          }
+        </div>
+
+        <div class="brand-copy">
+          <h1 [class.serif-title]="i18n.lang() === 'en'">
+            {{ cafe() ? i18n.pick(cafe()!.cafeName, cafe()!.cafeNameEn) : i18n.t('brandFallback') }}
+          </h1>
+          @if (cafe() && i18n.pick(cafe()!.shortDescription, cafe()!.shortDescriptionEn)) {
+            <p class="tagline">{{ i18n.pick(cafe()!.shortDescription, cafe()!.shortDescriptionEn) }}</p>
+          }
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Frosted-Glass Search & Category Tabs -->
+  @if (!loading() && !error() && hasAnyItems()) {
+    <div class="sticky-controls">
+      <div class="controls-inner">
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+          <input
+            type="search"
+            class="search-input"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            [placeholder]="i18n.t('searchPlaceholder')"
+            [attr.aria-label]="i18n.t('searchAria')"
+          />
+          @if (searchQuery()) {
+            <button type="button" class="clear-btn" (click)="searchQuery.set('')" [attr.aria-label]="i18n.t('clearSearch')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M18 6 6 18M6 6l12 12"></path>
+              </svg>
+            </button>
+          }
+        </div>
+
+        <nav class="category-tabs" [attr.aria-label]="i18n.t('navCategories')">
+          <button
+            type="button"
+            class="cat-pill"
+            [class.active]="activeCategoryId() === null"
+            (click)="selectCategory(null)"
+          >
+            {{ i18n.t('allCategories') }}
+          </button>
+          @for (cat of categories(); track cat.id) {
+            <button
+              type="button"
+              class="cat-pill"
+              [class.active]="activeCategoryId() === cat.id"
+              (click)="selectCategory(cat.id)"
+            >
+              <span>{{ i18n.pick(cat.name, cat.nameEn) }}</span>
+              <span class="pill-count">{{ cat.items.length }}</span>
+            </button>
+          }
+        </nav>
+      </div>
+    </div>
+  }
+
+  <!-- Main Content -->
+  <main class="menu-main">
+    @if (loading()) {
+      <div class="skeleton-grid" [attr.aria-label]="i18n.t('loadingMenu')">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="skeleton-card card">
+            <div class="sk-body">
+              <div class="skeleton sk-title"></div>
+              <div class="skeleton sk-line"></div>
+              <div class="skeleton sk-price"></div>
+            </div>
+            <div class="skeleton sk-thumb"></div>
+          </div>
+        }
+      </div>
+    } @else if (error()) {
+      <div class="state-box card" role="alert">
+        <div class="state-icon-wrap error" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 8v4m0 4h.01"></path>
+          </svg>
+        </div>
+        <h2>{{ i18n.t('errorTitle') }}</h2>
+        <p>{{ i18n.t('errorBody') }}</p>
+        <button type="button" class="btn btn-primary" (click)="loadMenu()">{{ i18n.t('retry') }}</button>
+      </div>
+    } @else if (!hasAnyItems()) {
+      <div class="state-box card">
+        <div class="state-icon-wrap" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+          </svg>
+        </div>
+        <h2>{{ i18n.t('emptyTitle') }}</h2>
+        <p>{{ i18n.t('emptyBody') }}</p>
+      </div>
+    } @else if (filteredCategories().length === 0) {
+      <div class="state-box card">
+        <div class="state-icon-wrap" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </div>
+        <h2>{{ i18n.t('noResultsTitle') }}</h2>
+        <p>{{ i18n.t('noResultsBody') }}</p>
+        <button type="button" class="btn btn-outline" (click)="clearFilters()">{{ i18n.t('showAll') }}</button>
+      </div>
+    } @else {
+      <!-- House Signatures Horizontal Showcase -->
+      @if (showSignatures()) {
+        <section class="signatures-section" aria-label="House Signatures">
+          <div class="signatures-head">
+            <div>
+              <h2 [class.serif-heading]="i18n.lang() === 'en'">{{ i18n.t('signaturesTitle') }}</h2>
+              <p>{{ i18n.t('signaturesSub') }}</p>
+            </div>
+          </div>
+
+          <div class="signatures-strip">
+            @for (item of featuredItems(); track item.id) {
+              <button type="button" class="sig-card" (click)="openItem(item)">
+                <div class="sig-media">
+                  @if (item.thumbnailUrl || item.imageUrl) {
+                    <img [src]="item.thumbnailUrl || item.imageUrl!" [alt]="i18n.pick(item.name, item.nameEn)" loading="lazy" />
+                  } @else {
+                    <div class="sig-placeholder" aria-hidden="true">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+                      </svg>
+                    </div>
+                  }
+                  <span class="sig-star-badge">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    {{ i18n.t('featured') }}
+                  </span>
+                </div>
+                <div class="sig-info">
+                  <h3>{{ i18n.pick(item.name, item.nameEn) }}</h3>
+                  <span class="sig-price">
+                    @if (item.pricingType === 1) {
+                      <small>{{ i18n.t('startingFrom') }}</small> {{ formatPrice(item.startingPrice) }}
+                    } @else {
+                      {{ formatPrice(item.singlePrice) }}
+                    }
+                  </span>
+                </div>
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Category Sections -->
+      @for (cat of filteredCategories(); track cat.id) {
+        <section class="category-section" [attr.aria-labelledby]="'cat-' + cat.id">
+          <div class="section-head">
+            <h2 [id]="'cat-' + cat.id" [class.serif-heading]="i18n.lang() === 'en'">
+              {{ i18n.pick(cat.name, cat.nameEn) }}
+            </h2>
+            <span class="section-line" aria-hidden="true"></span>
+            <span class="section-count">{{ cat.items.length }}</span>
+          </div>
+
+          <div class="items-grid">
+            @for (item of cat.items; track item.id) {
+              <button
+                type="button"
+                class="item-card card"
+                [class.unavailable]="!item.isEffectivelyAvailable"
+                (click)="openItem(item)"
+              >
+                <div class="item-body">
+                  <div class="item-top">
+                    <div class="item-title-row">
+                      <h3 class="item-name">{{ i18n.pick(item.name, item.nameEn) }}</h3>
+                    </div>
+
+                    @if (item.isFeatured || !item.isEffectivelyAvailable) {
+                      <div class="item-badges">
+                        @if (item.isFeatured) {
+                          <span class="badge badge-featured">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            {{ i18n.t('featured') }}
+                          </span>
+                        }
+                        @if (!item.isEffectivelyAvailable) {
+                          <span class="badge badge-unavailable">{{ i18n.t('unavailableNow') }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  @if (i18n.pick(item.description, item.descriptionEn)) {
+                    <p class="item-desc">{{ i18n.pick(item.description, item.descriptionEn) }}</p>
+                  }
+
+                  <div class="item-price-row">
+                    @if (!item.isEffectivelyAvailable && item.pricingType === 1) {
+                      <span class="price-muted">{{ i18n.t('unavailableShort') }}</span>
+                    } @else if (item.pricingType === 1) {
+                      <span class="price">
+                        <span class="price-prefix">{{ i18n.t('startingFrom') }}</span>
+                        {{ formatPrice(item.startingPrice) }}
+                      </span>
+                      <span class="variants-hint">{{ item.variants.length }} {{ i18n.t('sizesCount') }}</span>
+                    } @else {
+                      <span class="price">{{ formatPrice(item.singlePrice) }}</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="item-thumb">
+                  @if (item.thumbnailUrl || item.imageUrl) {
+                    <img
+                      [src]="item.thumbnailUrl || item.imageUrl!"
+                      [alt]="i18n.pick(item.name, item.nameEn)"
+                      loading="lazy"
+                    />
+                  } @else {
+                    <div class="img-placeholder" aria-hidden="true">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+                        <line x1="6" y1="2" x2="6" y2="4"></line>
+                        <line x1="10" y1="2" x2="10" y2="4"></line>
+                        <line x1="14" y1="2" x2="14" y2="4"></line>
+                      </svg>
+                    </div>
+                  }
+                </div>
+              </button>
+            }
+          </div>
+        </section>
+      }
+    }
+  </main>
+
+  <!-- Editorial Dark Espresso Footer -->
+  @if (!loading() && hasContactFooter() && cafe(); as c) {
+    <footer class="cafe-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <strong [class.serif-heading]="i18n.lang() === 'en'">{{ i18n.pick(c.cafeName, c.cafeNameEn) }}</strong>
+          <span>{{ i18n.t('sudaneseTag') }}</span>
+        </div>
+
+        <div class="footer-grid">
+          @if (i18n.pick(c.workingHours, c.workingHoursEn)) {
+            <div class="footer-block">
+              <h3>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                {{ i18n.t('workingHours') }}
+              </h3>
+              <p class="pre-line">{{ i18n.pick(c.workingHours, c.workingHoursEn) }}</p>
+            </div>
+          }
+
+          @if (i18n.pick(c.address, c.addressEn) || c.mapsUrl) {
+            <div class="footer-block">
+              <h3>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                {{ i18n.t('location') }}
+              </h3>
+              @if (i18n.pick(c.address, c.addressEn)) {
+                <p>{{ i18n.pick(c.address, c.addressEn) }}</p>
+              }
+              @if (c.mapsUrl) {
+                <a class="footer-link" [href]="c.mapsUrl" target="_blank" rel="noopener noreferrer">
+                  {{ i18n.t('viewOnMaps') }}
+                </a>
+              }
+            </div>
+          }
+
+          @if (c.contactPhone || c.whatsAppNumber || c.instagramUrl || c.twitterUrl || c.snapchatUrl || c.tikTokUrl) {
+            <div class="footer-block">
+              <h3>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                {{ i18n.t('contact') }}
+              </h3>
+              <div class="social-links">
+                @if (c.contactPhone) {
+                  <a class="social-pill" [href]="'tel:' + c.contactPhone" dir="ltr">{{ c.contactPhone }}</a>
+                }
+                @if (c.whatsAppNumber) {
+                  <a class="social-pill" [href]="whatsAppLink(c.whatsAppNumber)" target="_blank" rel="noopener noreferrer">{{ i18n.t('whatsapp') }}</a>
+                }
+                @if (c.instagramUrl) {
+                  <a class="social-pill" [href]="c.instagramUrl" target="_blank" rel="noopener noreferrer">{{ i18n.t('instagram') }}</a>
+                }
+                @if (c.twitterUrl) {
+                  <a class="social-pill" [href]="c.twitterUrl" target="_blank" rel="noopener noreferrer">X</a>
+                }
+                @if (c.snapchatUrl) {
+                  <a class="social-pill" [href]="c.snapchatUrl" target="_blank" rel="noopener noreferrer">{{ i18n.t('snapchat') }}</a>
+                }
+                @if (c.tikTokUrl) {
+                  <a class="social-pill" [href]="c.tikTokUrl" target="_blank" rel="noopener noreferrer">{{ i18n.t('tiktok') }}</a>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (i18n.pick(c.footerNote, c.footerNoteEn)) {
+          <p class="footer-note">{{ i18n.pick(c.footerNote, c.footerNoteEn) }}</p>
+        }
+      </div>
+    </footer>
+  }
+
+  <!-- Luxury Item Details Modal / Mobile Bottom Sheet -->
+  @if (selectedItem(); as item) {
+    <div class="modal-backdrop" (click)="closeItem()" role="dialog" aria-modal="true" [attr.aria-label]="i18n.pick(item.name, item.nameEn)">
+      <div class="modal-panel detail-sheet" (click)="$event.stopPropagation()">
+        <div class="sheet-media">
+          @if (item.imageUrl || item.thumbnailUrl) {
+            <img [src]="item.imageUrl || item.thumbnailUrl!" [alt]="i18n.pick(item.name, item.nameEn)" />
+          } @else {
+            <div class="sheet-placeholder" aria-hidden="true">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                <path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+              </svg>
+            </div>
+          }
+          <button type="button" class="sheet-close" (click)="closeItem()" [attr.aria-label]="i18n.t('close')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="sheet-content">
+          <div class="sheet-badges">
+            <span class="badge badge-hidden">{{ i18n.pick(item.categoryName, item.categoryNameEn) }}</span>
+            @if (item.isFeatured) {
+              <span class="badge badge-featured">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+                {{ i18n.t('featured') }}
+              </span>
+            }
+            @if (!item.isEffectivelyAvailable) {
+              <span class="badge badge-unavailable">{{ i18n.t('unavailableNow') }}</span>
+            }
+          </div>
+
+          <h2 [class.serif-heading]="i18n.lang() === 'en'">{{ i18n.pick(item.name, item.nameEn) }}</h2>
+
+          @if (i18n.pick(item.description, item.descriptionEn)) {
+            <p class="sheet-desc">{{ i18n.pick(item.description, item.descriptionEn) }}</p>
+          }
+
+          @if (item.pricingType === 0) {
+            <div class="sheet-single-price">
+              <span class="label">{{ i18n.t('priceLabel') }}</span>
+              <span class="value">{{ formatPrice(item.singlePrice) }}</span>
+            </div>
+          } @else {
+            <div class="sheet-variants">
+              <h3>{{ i18n.t('sizesAndPrices') }}</h3>
+              <ul class="variants-list">
+                @for (v of item.variants; track v.id) {
+                  <li [class.unavailable-variant]="!v.isAvailable">
+                    <span class="variant-name">
+                      {{ i18n.pick(v.name, v.nameEn) }}
+                      @if (!v.isAvailable) {
+                        <span class="badge badge-unavailable">{{ i18n.t('unavailableShort') }}</span>
+                      }
+                    </span>
+                    <span class="variant-price">{{ formatPrice(v.price) }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <button type="button" class="btn btn-primary sheet-done" (click)="closeItem()">{{ i18n.t('close') }}</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

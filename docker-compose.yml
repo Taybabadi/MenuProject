@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cafemenu}
+      POSTGRES_USER: ${POSTGRES_USER:-cafemenu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?يرجى تعيين POSTGRES_PASSWORD في ملف .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cafemenu} -d ${POSTGRES_DB:-cafemenu}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      DatabaseProvider: Postgres
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-cafemenu};Username=${POSTGRES_USER:-cafemenu};Password=${POSTGRES_PASSWORD:?يرجى تعيين POSTGRES_PASSWORD}
+      Storage__UploadsPath: /var/lib/cafemenu/uploads
+      App__PublicMenuUrl: ${PUBLIC_MENU_URL:-}
+      SeedDemoData: ${SEED_DEMO_DATA:-false}
+    ports:
+      - "5050:8080"
+    volumes:
+      - uploads_data:/var/lib/cafemenu/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  uploads_data:
+
